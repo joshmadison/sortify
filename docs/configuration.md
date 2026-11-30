@@ -30,7 +30,7 @@ a custom prompt cannot break parsing. *Reset to default* puts the built-in
 instructions back in the editor; click *Save prompt* to apply them. Changes
 apply to the next upload.
 
-### Paperless-ngx
+### Paperless-ngx (optional)
 
 | Field | Meaning |
 |---|---|

@@ -49,7 +49,7 @@ function InfoPage() {
         <LogoMark className="info-mark" />
         <h1>Paperwork, in order.</h1>
         <p className="lead">
-          Sortify turns one scanned binder into reviewed, Paperless-ready
+          Sortify splits one scanned binder into reviewed, individual
           documents. AI does the first pass – you decide.
         </p>
       </header>
@@ -80,7 +80,7 @@ function InfoPage() {
       </section>
 
       <section className="info-section" aria-labelledby="paperless">
-        <h2 id="paperless">Connecting Paperless-ngx</h2>
+        <h2 id="paperless">Connecting Paperless-ngx (optional)</h2>
         <ol className="info-list numbered">
           <li>In Paperless, open <i>My Profile</i> and create an API token.</li>
           <li>

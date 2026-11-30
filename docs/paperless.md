@@ -1,8 +1,9 @@
 # Paperless-ngx
 
-Sortify can send approved documents straight to
-[Paperless-ngx](https://docs.paperless-ngx.com/). The ZIP export works without
-it.
+Sortify works on its own: the ZIP export gives you the split, named PDFs
+without any other software. If you run
+[Paperless-ngx](https://docs.paperless-ngx.com/), you can optionally connect it
+and send approved documents straight to it, with their metadata.
 
 > [!WARNING]
 > The Paperless client follows the Paperless-ngx source (API versions 9 and

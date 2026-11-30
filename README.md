@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Paperwork, in order.</b><br>
-  <sub>For people who scan paper binders in one go and file them in Paperless-ngx — one user, on their own machine.</sub>
+  <sub>Turns one big scan into the individual documents it contains — self-hosted, for one user on their own machine.</sub>
 </p>
 
 <p align="center">
@@ -17,17 +17,23 @@
 
 > [!WARNING]
 > **Beta – in active development and not yet sufficiently tested.**
-> Sortify works end to end on sample files, but it has **not been tested
-> against a real Paperless-ngx instance or a real AI provider yet** – only
-> against test servers that mirror their APIs. Expect rough edges and breaking
-> changes. Try it on copies, start with the **dry run**, and keep your original
-> scans. See [Status and limitations](docs/limitations.md).
+> Sortify works end to end on sample files, but it has **not been tested with
+> real AI providers or a real Paperless-ngx instance yet** – only against test
+> servers that mirror their APIs. Expect rough edges and breaking changes. Try
+> it on copies and keep your original scans. See
+> [Status and limitations](docs/limitations.md).
 
-Sortify is a self-hosted web app that turns **one scanned binder PDF into
-individual, reviewed documents** with [Paperless-ngx](https://docs.paperless-ngx.com/)
-metadata. It finds where each letter, invoice or statement starts and ends,
-suggests title, correspondent, type, date, amount and tags, and lets you check
-every suggestion before anything is exported or uploaded.
+Sortify is a self-hosted web app that **splits a scanned PDF into its
+individual documents**. Scan a whole binder or a stack of mail in one go,
+upload the PDF, and Sortify finds where each letter, invoice or statement
+starts and ends. It suggests a title, correspondent, type, date, amount and
+tags for each one, and you check every suggestion before anything leaves the
+app.
+
+The result is a tidy set of single PDFs, named and sorted by year and
+correspondent, ready to download. If you use
+[Paperless-ngx](https://docs.paperless-ngx.com/), Sortify can also send the
+approved documents straight to it – an optional bridge, not a requirement.
 
 No account, no cloud service of its own. Your scans stay on your machine –
 unless you point the AI step at a hosted model.
@@ -51,12 +57,13 @@ unless you point the AI step at a hosted model.
 - **Editable instructions.** Tune document types, tags and storage paths in
   the AI prompt; a custom prompt cannot change the output format.
 - **Human in the loop.** Edit metadata and page ranges, approve or reject each
-  document. Nothing is sent to Paperless-ngx without approval.
-- **Two ways out.** Download a ZIP (`Year/Correspondent/…pdf` plus a TXT with
-  the metadata), or send approved documents to Paperless-ngx – with a dry run
-  first.
-- **Paperless-aware.** API v9/v10, tags, storage paths, typed custom fields
-  (monetary, date, select …) and task polling.
+  document before you export or send it anywhere.
+- **Clean output.** Download a ZIP with one PDF per document, named
+  `YYYY-MM-DD_Correspondent_Type_Title.pdf` and sorted into
+  `Year/Correspondent/` folders, each with a TXT of its metadata.
+- **Optional Paperless-ngx bridge.** Send approved documents directly to your
+  Paperless-ngx instance – with a dry run first, tags, storage paths and typed
+  custom fields.
 
 ## How it works
 
@@ -65,8 +72,8 @@ flowchart LR
   A[Binder PDF] --> B[Pages + text<br/>PDF text layer or OCR]
   B --> C[AI suggests documents<br/>and metadata]
   C --> D[You review,<br/>fix and approve]
-  D --> E[ZIP export]
-  D --> F[Dry run] --> G[Paperless-ngx]
+  D --> E[ZIP with single PDFs]
+  D -. optional .-> F[Paperless-ngx]
 ```
 
 ## Quick start
@@ -97,7 +104,7 @@ Local Python + Node setup without Docker: **[Installation](docs/installation.md)
 | **[Usage](docs/usage.md)** | Upload, review, approve, export format |
 | **[Configuration](docs/configuration.md)** | Settings page and environment variables |
 | **[AI providers](docs/ai-providers.md)** | OpenAI-compatible endpoints, Ollama, prompt, limits |
-| **[Paperless-ngx](docs/paperless.md)** | Token, custom fields, dry run and push |
+| **[Paperless-ngx (optional)](docs/paperless.md)** | Connect an instance: token, custom fields, dry run and send |
 | **[Privacy and security](docs/privacy-and-security.md)** | Where your data goes and what to keep local |
 | **[Status and limitations](docs/limitations.md)** | What is tested, known issues, roadmap |
 | **[Troubleshooting](docs/troubleshooting.md)** | Common messages and what to do |

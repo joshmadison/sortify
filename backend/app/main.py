@@ -27,7 +27,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Sortify",
     version="0.1.0",
-    description="Upload a scanned folder PDF, get document suggestions, review them and push to Paperless-ngx.",
+    description="Split a scanned PDF into individual documents: suggestions, review, ZIP export and an optional Paperless-ngx bridge.",
     lifespan=lifespan,
 )
 
