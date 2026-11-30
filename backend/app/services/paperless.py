@@ -62,6 +62,35 @@ _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _NEW_DOC_ID = re.compile(r"(?:document id|document_id)\D{0,5}(\d+)", re.IGNORECASE)
 
 
+# Paperless permission codenames Sortify needs, with the name of the row and
+# column in Paperless' user/group permission dialog.
+REQUIRED_PERMISSIONS: dict[str, str] = {
+    "add_document": "Document: Add",
+    "view_paperlesstask": "PaperlessTask: View (to check the upload result)",
+    "view_correspondent": "Correspondent: View",
+    "view_documenttype": "DocumentType: View",
+    "view_tag": "Tag: View",
+    "view_storagepath": "StoragePath: View",
+    "view_customfield": "CustomField: View",
+}
+CREATE_PERMISSIONS: dict[str, str] = {
+    "add_correspondent": "Correspondent: Add",
+    "add_documenttype": "DocumentType: Add",
+    "add_tag": "Tag: Add",
+    "add_storagepath": "StoragePath: Add",
+}
+# Which permission a 403 on an endpoint most likely points to.
+_ENDPOINT_PERMISSION = {
+    "/api/tasks/": "PaperlessTask: View",
+    "/api/documents/post_document/": "Document: Add",
+    "/api/correspondents/": "Correspondent",
+    "/api/document_types/": "DocumentType",
+    "/api/tags/": "Tag",
+    "/api/storage_paths/": "StoragePath",
+    "/api/custom_fields/": "CustomField",
+}
+
+
 class PaperlessError(Exception):
     pass
 
@@ -203,6 +232,19 @@ class PaperlessClient:
                     continue
                 break
         self.server_version = response.headers.get("X-Version", self.server_version)
+        if response.status_code == 403:
+            endpoint = path.split("?")[0]
+            needed = _ENDPOINT_PERMISSION.get(endpoint, "")
+            if needed and method != "GET" and ":" not in needed:
+                needed += ": Add"
+            elif needed and ":" not in needed:
+                needed += ": View"
+            hint = f" It probably needs the permission \"{needed}\"." if needed else ""
+            raise PaperlessError(
+                f"Paperless refused {method} {endpoint} (HTTP 403): the Paperless user "
+                f"of this API token lacks a permission.{hint} Grant it in Paperless under "
+                "Settings → Users & Groups, or use a token of a user who has it."
+            )
         if not response.is_success:
             raise PaperlessError(
                 f"Paperless HTTP {response.status_code}: {response.text[:500]}"
@@ -224,6 +266,25 @@ class PaperlessClient:
                 return results
             page += 1
 
+    async def missing_permissions(self, create_missing: bool | None = None) -> list[str] | None:
+        """Permissions the token's user lacks, or None if Paperless won't say.
+
+        Reads /api/ui_settings/, which lists the user's permission codenames.
+        """
+        if create_missing is None:
+            create_missing = self.create_missing
+        try:
+            data = await self._request("GET", "/api/ui_settings/")
+        except PaperlessError:
+            return None
+        if not isinstance(data, dict) or not isinstance(data.get("permissions"), list):
+            return None
+        if isinstance(data.get("user"), dict) and data["user"].get("is_superuser"):
+            return []
+        granted = {str(perm).split(".")[-1] for perm in data["permissions"]}
+        needed = {**REQUIRED_PERMISSIONS, **(CREATE_PERMISSIONS if create_missing else {})}
+        return [label for codename, label in needed.items() if codename not in granted]
+
     async def test(self) -> tuple[bool, str]:
         try:
             data = await self._request("GET", "/api/documents/", params={"page_size": 1})
@@ -235,6 +296,15 @@ class PaperlessClient:
                 details.append(f"Paperless {self.server_version}")
             details.append(f"API v{self.api_version}" if self.api_version else "default API version")
             details.append(f"{len(present)}/{len(CUSTOM_FIELDS)} custom fields found")
+            missing = await self.missing_permissions()
+            if missing:
+                return False, (
+                    "Connected, but the Paperless user of this token is missing permissions "
+                    "needed for sending: " + "; ".join(missing) + ". Grant them in Paperless "
+                    "under Settings → Users & Groups."
+                )
+            if missing is None:
+                details.append("permissions could not be checked")
             return True, "Connection successful (" + ", ".join(details) + ")."
         except Exception as exc:
             return False, f"Connection failed: {exc}"

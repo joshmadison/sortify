@@ -82,6 +82,13 @@ class FakePaperless:
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
         self.posted: dict[str, str] = {}
+        # Permission codenames of the token's user, as /api/ui_settings/ lists them.
+        self.permissions = [
+            "add_document", "view_paperlesstask", "view_correspondent", "add_correspondent",
+            "view_documenttype", "add_documenttype", "view_tag", "add_tag",
+            "view_storagepath", "add_storagepath", "view_customfield",
+        ]
+        self.forbidden: set[str] = set()  # paths that answer 403
         self.objects = {
             "correspondents": [{"id": 3, "name": "ACME Ltd"}],
             "document_types": [{"id": 5, "name": "Invoice"}],
@@ -104,6 +111,15 @@ class FakePaperless:
             return httpx.Response(406, json={"detail": 'Invalid version in "Accept" header.'})
         headers = {"X-Version": "2.18.0", "X-Api-Version": "9"}
         path = request.url.path
+        if path in self.forbidden:
+            return httpx.Response(
+                403, json={"detail": "You do not have permission to perform this action."}
+            )
+        if path == "/api/ui_settings/":
+            return httpx.Response(200, headers=headers, json={
+                "user": {"id": 2, "username": "scanner", "is_superuser": False},
+                "settings": {}, "permissions": self.permissions,
+            })
         if path == "/api/documents/" and request.method == "GET":
             return httpx.Response(200, headers=headers, json={"count": 7, "next": None, "results": []})
         if path == "/api/custom_fields/":
@@ -171,6 +187,38 @@ class PaperlessClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(new_tag["matching_algorithm"], pl.MATCH_NONE)
         path = server.objects["storage_paths"][-1]["path"]
         self.assertEqual(path, "Bank/{{ created_year }}/{{ correspondent }}/{{ title }}")
+
+    async def test_missing_permissions_are_reported(self) -> None:
+        server = FakePaperless()
+        server.permissions = [p for p in server.permissions if p != "view_paperlesstask"]
+        with patch.object(pl.httpx, "AsyncClient", mock_client(server)):
+            client = pl.PaperlessClient("http://paperless.local", "secret")
+            missing = await client.missing_permissions()
+            ok, message = await client.test()
+        self.assertEqual(missing, ["PaperlessTask: View (to check the upload result)"])
+        self.assertFalse(ok)
+        self.assertIn("PaperlessTask: View", message)
+
+    async def test_create_permissions_only_needed_with_create_missing(self) -> None:
+        server = FakePaperless()
+        server.permissions = [p for p in server.permissions if not p.startswith("add_") or p == "add_document"]
+        with patch.object(pl.httpx, "AsyncClient", mock_client(server)):
+            without = await pl.PaperlessClient("http://paperless.local", "secret").missing_permissions()
+            with_create = await pl.PaperlessClient(
+                "http://paperless.local", "secret", create_missing=True
+            ).missing_permissions()
+        self.assertEqual(without, [])
+        self.assertIn("Tag: Add", with_create)
+
+    async def test_403_names_the_step_and_permission(self) -> None:
+        server = FakePaperless()
+        server.forbidden = {"/api/tasks/"}
+        with patch.object(pl.httpx, "AsyncClient", mock_client(server)):
+            client = pl.PaperlessClient("http://paperless.local", "secret")
+            with self.assertRaises(pl.PaperlessError) as caught:
+                await client.poll_task("0f3c-task-uuid", timeout=5)
+        self.assertIn("GET /api/tasks/", str(caught.exception))
+        self.assertIn("PaperlessTask: View", str(caught.exception))
 
     async def test_dry_run_reports_missing_without_creating(self) -> None:
         server = FakePaperless()

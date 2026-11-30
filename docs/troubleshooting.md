@@ -15,7 +15,9 @@
 | Job stays in *processing* | Server restarted during processing | Delete the upload and upload again |
 | "Sending was interrupted. Check Paperless before sending again." | Server restarted or stopped during a send | Check in Paperless which documents arrived; reject those in Sortify, then send again |
 | Push: task timed out | Paperless took longer than 120 s to consume the file | Check Paperless; the document may have arrived anyway – sending again can create a duplicate |
-| Paperless test `401`/`403` | Wrong or missing token | Create a new token in Paperless |
+| Paperless test `401` | Wrong or missing token | Create a new token in Paperless |
+| "missing permissions: …" or "Paperless refused … (HTTP 403)" | The Paperless user of the token lacks a permission | Grant the named permission under Settings → Users & Groups in Paperless – see [Paperless-ngx](paperless.md#permissions-the-tokens-user-needs) |
+| "Uploaded to Paperless (task …), but the result could not be checked" | Upload worked, the status check failed | Check Paperless – the document is probably there; reject it in Sortify instead of sending it again |
 | Push: "Missing metadata" | Correspondent, type, tag or storage path does not exist | Create it in Paperless or enable *Create missing metadata* |
 | Push: "Custom field … does not exist" | Field not created in Paperless | Create it with the exact name – see [Paperless-ngx](paperless.md) |
 | Push: "Custom field … skipped" | Value does not fit the field type or select options | Fix the value in review or adjust the field |

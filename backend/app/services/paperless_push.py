@@ -144,6 +144,25 @@ async def _push_job(job_id: str, dry_run: bool = False) -> PushReport:
             ],
         )
 
+    # Check permissions first, so a missing one stops the send before any
+    # upload instead of failing halfway (e.g. after the file was accepted).
+    missing_permissions = await client.missing_permissions()
+    if missing_permissions:
+        message = (
+            "The Paperless user of this API token is missing permissions: "
+            + "; ".join(missing_permissions)
+            + ". Grant them in Paperless under Settings → Users & Groups. Nothing was sent."
+        )
+        if not dry_run:
+            _set_job_push_state(job_id, "review", "Missing Paperless permissions", 0)
+        return PushReport(
+            ok=False,
+            dry_run=dry_run,
+            documents=[
+                PushDocumentResult(document_id="", filename="", ok=False, message=message)
+            ],
+        )
+
     if not dry_run:
         _set_job_push_state(job_id, "pushing", "Sending to Paperless", 0)
 
@@ -213,7 +232,14 @@ async def _push_job(job_id: str, dry_run: bool = False) -> PushReport:
 
             task_id = await client.post_document(pdf_bytes, filename, resolved)
             _update_document(doc.id, paperless_task_id=task_id)
-            status, document_id, error = await client.poll_task(task_id)
+            try:
+                status, document_id, error = await client.poll_task(task_id)
+            except PaperlessError as exc:
+                # The upload itself was accepted; only the status check failed.
+                raise PaperlessError(
+                    f"Uploaded to Paperless (task {task_id}), but the result could not be "
+                    f"checked: {exc} Check Paperless before sending this document again."
+                ) from exc
             if status == "SUCCESS":
                 _update_document(
                     doc.id,
