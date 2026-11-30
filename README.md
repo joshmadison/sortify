@@ -67,14 +67,9 @@ unless you point the AI step at a hosted model.
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A[Binder PDF] --> B[Pages + text<br/>PDF text layer or OCR]
-  B --> C[AI suggests documents<br/>and metadata]
-  C --> D[You review,<br/>fix and approve]
-  D --> E[ZIP with single PDFs]
-  D -. optional .-> F[Paperless-ngx]
-```
+<p align="center">
+  <img src="docs/assets/workflow.png" alt="Sortify workflow: scan the whole binder, Sortify reads every page (text layer or OCR), your LLM endpoint suggests the split and metadata, you review and approve, then download a ZIP of single PDFs or send them to Paperless-ngx (optional)" width="100%">
+</p>
 
 ## Quick start
 
