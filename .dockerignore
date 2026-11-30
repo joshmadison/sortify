@@ -1,0 +1,38 @@
+# Version control / repo metadata
+.git/
+.github/
+.gitignore
+.gitattributes
+.dockerignore
+
+# Local data must never end up in an image
+**/data/
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+
+# Build artefacts and dependencies (rebuilt inside the image)
+**/node_modules/
+frontend/dist/
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/.ruff_cache/
+**/.pytest_cache/
+
+# Not needed in the runtime image
+backend/tests/
+backend/requirements-dev.txt
+backend/ruff.toml
+docs/
+examples/
+scripts/
+README.md
+SECURITY.md
+CONTRIBUTING.md
+
+# OS junk
+.DS_Store
+Thumbs.db

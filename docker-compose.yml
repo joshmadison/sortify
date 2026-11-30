@@ -1,0 +1,22 @@
+services:
+  sortify:
+    build: .
+    # Sortify has no login. The port is bound to localhost on purpose -
+    # do not change it to "8080:8000" unless the host is otherwise protected.
+    ports:
+      - "127.0.0.1:8080:8000"
+    volumes:
+      - sortify-data:/data
+    # Lets the container reach Ollama or Paperless on the host machine via
+    # http://host.docker.internal:<port>.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - path: .env
+        required: false
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  sortify-data:
