@@ -21,6 +21,24 @@ to **Settings → Paperless-ngx**, enter the URL and the token, save, and click
 From Docker, a Paperless instance on the same host is reachable via
 `http://host.docker.internal:<port>`.
 
+### Permissions the token's user needs
+
+The token acts as the Paperless user who created it. A superuser can do
+everything; any other user (or one of their groups) needs these permissions,
+set in Paperless under **Settings → Users & Groups**:
+
+| Paperless permission | Why |
+|---|---|
+| Document: Add | upload documents |
+| PaperlessTask: View | check whether an upload was consumed |
+| Correspondent, DocumentType, Tag, StoragePath: View | find existing metadata |
+| CustomField: View | fill custom fields |
+| Correspondent, DocumentType, Tag, StoragePath: Add | only with *Create missing metadata* |
+
+*Test connection*, the dry run and *Send* check these permissions first (via
+`/api/ui_settings/`) and name any that are missing – nothing is uploaded until
+they are granted.
+
 ## 2. Create the custom fields (optional)
 
 Sortify fills these custom fields **if they exist** in Paperless with exactly

@@ -39,6 +39,9 @@ class RecordingClient:
     def __init__(self, *args, **kwargs) -> None:
         pass
 
+    async def missing_permissions(self, create_missing=None):
+        return []
+
     async def resolve(self, doc, create_missing=None):
         if RecordingClient.fail_resolve:
             raise ConnectionError("Paperless is unreachable")
@@ -214,6 +217,29 @@ class StuckPushTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(paperless_push, "PaperlessClient", RecordingClient):
             await paperless_push.push_job(job_id, dry_run=False)
         self.assertEqual(self.job_state(job_id), "review")
+
+
+@patch.object(paperless_push, "get_paperless_config", lambda: dict(PAPERLESS_CFG))
+class PermissionCheckTests(unittest.IsolatedAsyncioTestCase):
+    async def test_missing_permission_stops_before_any_upload(self) -> None:
+        job_id = make_job(["approved"])
+
+        class NoTaskView(RecordingClient):
+            async def missing_permissions(self, create_missing=None):
+                return ["PaperlessTask: View"]
+
+        RecordingClient.posted = []
+        with patch.object(paperless_push, "PaperlessClient", NoTaskView):
+            report = await paperless_push.push_job(job_id, dry_run=False)
+            dry = await paperless_push.push_job(job_id, dry_run=True)
+        self.assertFalse(report.ok)
+        self.assertIn("PaperlessTask: View", report.documents[0].message)
+        self.assertFalse(dry.ok)
+        self.assertEqual(RecordingClient.posted, [])
+        self.assertEqual(push_states(job_id)["approved"], ("not_pushed", ""))
+        with db() as conn:
+            status = conn.execute("SELECT status FROM jobs WHERE id = ?", (job_id,)).fetchone()[0]
+        self.assertEqual(status, "review")
 
 
 class PushEndpointTests(unittest.TestCase):
