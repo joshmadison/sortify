@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Sortify while it is still in beta.
+
+        **Please do not attach real documents, scans, page text, names, amounts,
+        account numbers, API keys or Paperless tokens.** A synthetic PDF that
+        reproduces the problem is always preferred.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Upload / OCR
+        - AI suggestions / segmentation
+        - Review UI
+        - ZIP export
+        - Paperless push
+        - Settings
+        - Docker / installation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: Docker or local, OS, AI provider and model, Paperless-ngx version
+      placeholder: "Docker on Windows 11, Ollama llama3.1:8b, Paperless-ngx 2.x"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Remove names, amounts, paths and tokens before pasting.
+      render: text
