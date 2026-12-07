@@ -7,7 +7,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- Stage 2: FastAPI backend with Tesseract OCR --------------------------
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # OCR languages: German and English by default. Add more packages here
 # (e.g. tesseract-ocr-fra) and set SORTIFY_OCR_LANG to match.
