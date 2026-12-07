@@ -6,4 +6,4 @@ pymupdf>=1.24,<2
 httpx>=0.29.0,<1
 pytesseract>=0.3.13,<1
 Pillow>=13,<14
-cryptography>=50.0.2,<51
+cryptography>=51.0.1,<52
